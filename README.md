@@ -1,5 +1,7 @@
 <p align="center">
-  <img src="./apps/web/public/dmx_logo.png" alt="DMX logo" />
+  <img src="./apps/web/public/vaic-banner.png" alt="VAIC banner" height="80" />
+  &nbsp;&nbsp;
+  <img src="./apps/web/public/dmx_logo.png" alt="DMX logo" height="80" />
 </p>
 
 # NEOAI
