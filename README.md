@@ -38,7 +38,8 @@ Chatbot hiện tại của ĐMX cũng là **AI-enabled chứ chưa phải AI-nat
 |---|---|
 | ![Mastra](https://img.shields.io/badge/Mastra-000000?style=for-the-badge) | Agent framework điều phối pipeline (slot-filling, retrieval, ranking, streaming) |
 | ![Vercel AI SDK](https://img.shields.io/badge/AI_SDK-000000?style=for-the-badge&logo=vercel&logoColor=white) | Structured output (`generateObject`) + streaming text qua `Agent.stream()` |
-| ![DeepSeek](https://img.shields.io/badge/DeepSeek--V4--Flash-4D6BFE?style=for-the-badge) | LLM chính, gọi qua endpoint OpenAI-compatible (FPT Cloud MKP) |
+| ![OpenAI](https://img.shields.io/badge/GPT--4o-412991?style=for-the-badge) | LLM chính của advisor (`openai/gpt-4o`, API OpenAI chính thức) |
+| ![DeepSeek](https://img.shields.io/badge/DeepSeek--V4--Flash-4D6BFE?style=for-the-badge) | Fallback của advisor khi GPT-4o lỗi; model cho intent, so sánh và hội thoại — gọi qua endpoint OpenAI-compatible (FPT Cloud MKP) |
 | ![OpenAI](https://img.shields.io/badge/text--embedding--3--small-412991?style=for-the-badge) | Embedding model cho vector search (RAG) |
 | ![Zod](https://img.shields.io/badge/Zod-3E67B1?style=for-the-badge&logo=zod&logoColor=white) | Validate structured output từ LLM |
 | ![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white) | Runtime cho Mastra server |
@@ -74,7 +75,7 @@ Chatbot hiện tại của ĐMX cũng là **AI-enabled chứ chưa phải AI-nat
 
 ## 🧭 Phạm vi hiện tại & Lộ trình Pilot (Current Scope & Roadmap)
 
-**Đã chạy thật, test end-to-end trên browser thật** (không phải mockup/slideshow): tư vấn hội thoại + so sánh sản phẩm cho 2 ngành hàng — **tủ lạnh** (1.692 sản phẩm, có giá thật) và **máy lạnh** (1.039 sản phẩm, catalog thật, đang chờ bổ sung giá).
+**Đã chạy thật, test end-to-end trên browser thật** (không phải mockup/slideshow): tư vấn hội thoại + so sánh sản phẩm cho 2 ngành hàng — **tủ lạnh** (1.692 sản phẩm, 254 sản phẩm có giá) và **máy lạnh** (1.039 sản phẩm, 253 sản phẩm có giá). Catalog là dữ liệu thật từ ĐMX; sản phẩm chưa có giá được trả lời là "chưa có dữ liệu". Số liệu lấy từ dry-run `pnpm --filter api seed:products`.
 
 **Điều kiện pilot đề xuất**: chọn 1 ngành hàng thử nghiệm (máy lạnh hoặc tủ lạnh), dữ liệu catalog/giá/tồn kho/chính sách đã làm sạch từ đối tác, chạy thử 1.000–10.000 hội thoại trong 3 tháng.
 
@@ -94,7 +95,7 @@ Chatbot hiện tại của ĐMX cũng là **AI-enabled chứ chưa phải AI-nat
 
 ### 1. Cài đặt dependencies
 
-Yêu cầu **pnpm 10.16.1** (khai báo ở `packageManager`) và Node ≥ 22.
+Yêu cầu **pnpm 10.16.1** (khai báo ở `packageManager`), Node ≥ 22 và [**Bun**](https://bun.sh) (script seed `seed:products` / `seed:policy` chạy bằng `bun run`).
 
 ```bash
 pnpm install
@@ -109,7 +110,19 @@ cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env
 ```
 
-`apps/api/.env` cần điền: `BETTER_AUTH_SECRET` (generate bằng `openssl rand -base64 32`), `DATABASE_URL` (Neon Postgres pooled connection), `A_OPENAI_API_KEY` + `A_OPENAI_BASE_URL` (LLM chat qua FPT Cloud), `OPENAI_API_KEY` (embedding). `apps/web/.env` chỉ cần `VITE_ADVISOR_API_URL` (mặc định `http://localhost:4111`, khớp port backend bên dưới).
+`apps/api/.env`:
+
+| Biến | Bắt buộc | Mô tả |
+|---|---|---|
+| `BETTER_AUTH_SECRET` | ✅ | Generate bằng `openssl rand -base64 32` |
+| `BETTER_AUTH_URL` | ✅ | URL công khai của API — local: `http://localhost:4111` |
+| `CORS_ORIGIN` | ✅ | Origin frontend được gọi API kèm cookie — local: `http://localhost:5173` (nhiều origin cách nhau bằng dấu phẩy) |
+| `DATABASE_URL` | ✅ | Neon Postgres pooled connection |
+| `OPENAI_API_KEY` | ✅ | API OpenAI chính thức: model advisor `gpt-4o` + embedding `text-embedding-3-small` |
+| `A_OPENAI_API_KEY` + `A_OPENAI_BASE_URL` | ✅ | FPT Cloud MKP (`DeepSeek-V4-Flash`): fallback advisor, intent, so sánh, hội thoại |
+| `MASTRA_PLATFORM_ACCESS_TOKEN` + `MASTRA_PROJECT_ID` | Tuỳ chọn | Mastra Observability ([projects.mastra.ai](https://projects.mastra.ai)); để trống vẫn chạy |
+
+Bốn biến đầu được validate lúc khởi động (`apps/api/src/env.ts`) — thiếu là API không lên. `apps/web/.env` chỉ cần `VITE_ADVISOR_API_URL` (mặc định `http://localhost:4111`, khớp port backend bên dưới).
 
 ### 3. Khởi tạo & seed database
 
